@@ -7,7 +7,8 @@ export const getModelItems = async (
 	selectedTag,
 	orderBy,
 	direction,
-	page
+	page,
+	source: string | null = null
 ) => {
 	let error = null;
 
@@ -30,8 +31,15 @@ export const getModelItems = async (
 	if (page) {
 		searchParams.append('page', page.toString());
 	}
+	if (source) {
+		searchParams.append('source', source);
+	}
 
-	const res = await fetch(`${WEBUI_API_BASE_URL}/models/list?${searchParams.toString()}`, {
+	const url = source
+		? `${WEBUI_API_BASE_URL}/models/list?${searchParams.toString()}`
+		: `${WEBUI_API_BASE_URL}/models/list`;
+
+	const res = await fetch(url, {
 		method: 'GET',
 		headers: {
 			Accept: 'application/json',

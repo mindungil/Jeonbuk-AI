@@ -86,7 +86,8 @@
 				selectedTag,
 				null,
 				null,
-				page
+				page,
+				'workspace'
 			).catch((error) => {
 				toast.error(`${error}`);
 				return null;

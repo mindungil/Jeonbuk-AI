@@ -58,6 +58,7 @@ async def get_models(
     order_by: Optional[str] = None,
     direction: Optional[str] = None,
     page: Optional[int] = 1,
+    source: Optional[str] = None,
     user=Depends(get_verified_user),
 ):
 
@@ -85,7 +86,7 @@ async def get_models(
 
         filter["user_id"] = user.id
 
-    return Models.search_models(user.id, filter=filter, skip=skip, limit=limit)
+    return Models.search_models(user.id, filter=filter, skip=skip, limit=limit, source=source)
 
 
 ###########################
@@ -171,7 +172,7 @@ async def create_new_model(
 
 
 @router.get("/export", response_model=list[ModelModel])
-async def export_models(request: Request, user=Depends(get_verified_user)):
+async def export_models(request: Request, source: Optional[str] = None, user=Depends(get_verified_user)):
     if user.role != "admin" and not has_permission(
         user.id, "workspace.models_export", request.app.state.config.USER_PERMISSIONS
     ):
@@ -181,7 +182,7 @@ async def export_models(request: Request, user=Depends(get_verified_user)):
         )
 
     if user.role == "admin" and BYPASS_ADMIN_ACCESS_CONTROL:
-        return Models.get_models()
+        return Models.get_models(source=source)
     else:
         return Models.get_models_by_user_id(user.id)
 

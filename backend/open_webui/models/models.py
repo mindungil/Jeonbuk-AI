@@ -276,12 +276,20 @@ class ModelsTable:
         return query
 
     def search_models(
-        self, user_id: str, filter: dict = {}, skip: int = 0, limit: int = 30
+        self,
+        user_id: str,
+        filter: dict = {},
+        skip: int = 0,
+        limit: int = 30,
+        source: Optional[str] = None,
     ) -> ModelListResponse:
         with get_db() as db:
             # Join GroupMember so we can order by group_id when requested
             query = db.query(Model, User).outerjoin(User, User.id == Model.user_id)
             query = query.filter(Model.base_model_id != None)
+
+            if source:
+                query = query.filter(Model.source == source)
 
             if filter:
                 query_key = filter.get("query")

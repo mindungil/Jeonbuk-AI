@@ -16,21 +16,31 @@
 
 	const i18n = getContext('i18n');
 
-	let loaded = false;
+let loaded = false;
 
-	onMount(async () => {
-		if ($user?.role !== 'admin') {
-			if ($page.url.pathname.includes('/models') && !$user?.permissions?.workspace?.models) {
-				goto('/');
-			} else if (
-				$page.url.pathname.includes('/knowledge') &&
-				!$user?.permissions?.workspace?.knowledge
-			) {
-				goto('/');
+	onMount(() => {
+		const unsubscribe = user.subscribe((sessionUser) => {
+			if (sessionUser === undefined) {
+				return;
 			}
-		}
 
-		loaded = true;
+			if (sessionUser?.role !== 'admin') {
+				if ($page.url.pathname.includes('/models') && !sessionUser?.permissions?.workspace?.models) {
+					goto('/');
+				} else if (
+					$page.url.pathname.includes('/knowledge') &&
+					!sessionUser?.permissions?.workspace?.knowledge
+				) {
+					goto('/');
+				}
+			}
+
+			loaded = true;
+		});
+
+		return () => {
+			unsubscribe();
+		};
 	});
 </script>
 

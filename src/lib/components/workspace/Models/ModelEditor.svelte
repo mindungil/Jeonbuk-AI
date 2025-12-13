@@ -221,9 +221,14 @@
 	};
 
 	onMount(async () => {
-		await tools.set(await getTools(localStorage.token));
-		await functions.set(await getFunctions(localStorage.token));
-		await knowledgeCollections.set([...(await getKnowledgeBases(localStorage.token))]);
+		try {
+			await tools.set(await getTools(localStorage.token));
+			await functions.set(await getFunctions(localStorage.token));
+			await knowledgeCollections.set([...(await getKnowledgeBases(localStorage.token))]);
+		} catch (error) {
+			toast.error(`${error}`);
+			await knowledgeCollections.set([]);
+		}
 
 		// Scroll to top 'workspace-container' element
 		const workspaceContainer = document.getElementById('workspace-container');

@@ -52,18 +52,20 @@
 	import Tooltip from '../common/Tooltip.svelte';
 	import Folders from './Sidebar/Folders.svelte';
 	import { getChannels, createNewChannel } from '$lib/apis/channels';
-	import ChannelModal from './Sidebar/ChannelModal.svelte';
-	import ChannelItem from './Sidebar/ChannelItem.svelte';
-	import PencilSquare from '../icons/PencilSquare.svelte';
-	import Search from '../icons/Search.svelte';
-	import SearchModal from './SearchModal.svelte';
-	import FolderModal from './Sidebar/Folders/FolderModal.svelte';
-	import Sidebar from '../icons/Sidebar.svelte';
-	import PinnedModelList from './Sidebar/PinnedModelList.svelte';
-	import Note from '../icons/Note.svelte';
-	import { slide } from 'svelte/transition';
-	import HotkeyHint from '../common/HotkeyHint.svelte';
-	import { key } from 'vega';
+import ChannelModal from './Sidebar/ChannelModal.svelte';
+import ChannelItem from './Sidebar/ChannelItem.svelte';
+import PencilSquare from '../icons/PencilSquare.svelte';
+import Search from '../icons/Search.svelte';
+import SearchModal from './SearchModal.svelte';
+import FolderModal from './Sidebar/Folders/FolderModal.svelte';
+import Sidebar from '../icons/Sidebar.svelte';
+import ChevronDown from '../icons/ChevronDown.svelte';
+import ChevronRight from '../icons/ChevronRight.svelte';
+import PinnedModelList from './Sidebar/PinnedModelList.svelte';
+import Note from '../icons/Note.svelte';
+import { slide } from 'svelte/transition';
+import HotkeyHint from '../common/HotkeyHint.svelte';
+import { key } from 'vega';
 
 	const BREAKPOINT = 768;
 

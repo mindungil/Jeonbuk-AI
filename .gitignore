@@ -1,6 +1,8 @@
 ssl/
 nginx/
 
+docker-compose.yaml
+
 x.py
 yarn.lock
 .DS_Store

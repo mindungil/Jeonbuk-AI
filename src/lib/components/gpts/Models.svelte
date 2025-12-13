@@ -59,14 +59,14 @@
 	let filteredModels = [];
 	let selectedModel = null;
 
-	let showModelDeleteConfirm = false;
+let showModelDeleteConfirm = false;
 
-	let group_ids = [];
-	let groups = [];
+let group_ids = [];
+let groups = [];
 
-	$: if (models && query !== undefined && selectedTag !== undefined && viewOption !== undefined) {
-		setFilteredModels();
-	}
+$: if (models && query !== undefined && selectedTag !== undefined && viewOption !== undefined) {
+	setFilteredModels();
+}
 
 	// Helper function to get group names from group IDs
 	const getGroupNames = (groupIds) => {
@@ -77,22 +77,24 @@
 			.map((g) => g.name);
 	};
 
-	const setFilteredModels = async () => {
-		filteredModels = models.filter((m) => {
-			if (query === '' && selectedTag === '' && viewOption === '') return true;
-			const lowerQuery = query.toLowerCase();
-			return (
-				((m.name || '').toLowerCase().includes(lowerQuery) ||
-					(m.user?.name || '').toLowerCase().includes(lowerQuery) || // Search by user name
-					(m.user?.email || '').toLowerCase().includes(lowerQuery)) && // Search by user email
-				(selectedTag === '' ||
-					m?.meta?.tags?.some((tag) => tag.name.toLowerCase() === selectedTag.toLowerCase())) &&
-				(viewOption === '' ||
-					(viewOption === 'created' && m.user_id === $user?.id) ||
-					(viewOption === 'shared' && m.user_id !== $user?.id))
-			);
-		});
-	};
+const setFilteredModels = async () => {
+	filteredModels = Array.isArray(models)
+		? models.filter((m) => {
+				if (query === '' && selectedTag === '' && viewOption === '') return true;
+				const lowerQuery = query.toLowerCase();
+				return (
+					((m.name || '').toLowerCase().includes(lowerQuery) ||
+						(m.user?.name || '').toLowerCase().includes(lowerQuery) || // Search by user name
+						(m.user?.email || '').toLowerCase().includes(lowerQuery)) && // Search by user email
+					(selectedTag === '' ||
+						m?.meta?.tags?.some((tag) => tag.name.toLowerCase() === selectedTag.toLowerCase())) &&
+					(viewOption === '' ||
+						(viewOption === 'created' && m.user_id === $user?.id) ||
+						(viewOption === 'shared' && m.user_id !== $user?.id))
+				);
+			})
+		: [];
+};
 
 	let query = '';
 	const deleteModelHandler = async (model) => {
@@ -111,7 +113,7 @@
 				$config?.features?.enable_direct_connections && ($settings?.directConnections ?? null)
 			)
 		);
-		models = await getWorkspaceModels(localStorage.token, 'gpts');
+		await loadModels();
 	};
 
 	const cloneModelHandler = async (model) => {
@@ -166,7 +168,7 @@
 				$config?.features?.enable_direct_connections && ($settings?.directConnections ?? null)
 			)
 		);
-		models = await getWorkspaceModels(localStorage.token, 'gpts');
+		await loadModels();
 	};
 
 	const copyLinkHandler = async (model) => {
@@ -195,7 +197,7 @@
 	};
 
 	const setTags = () => {
-		if (models) {
+		if (Array.isArray(models)) {
 			tags = models
 				.filter((model) => !(model?.meta?.hidden ?? false))
 				.flatMap((model) => model?.meta?.tags ?? [])
@@ -203,17 +205,47 @@
 
 			// Remove duplicates and sort
 			tags = Array.from(new Set(tags)).sort((a, b) => a.localeCompare(b));
+		} else {
+			tags = [];
+		}
+	};
+
+	const loadModels = async () => {
+		const res = await getWorkspaceModels(
+			localStorage.token,
+			query,
+			viewOption,
+			selectedTag,
+			null,
+			null,
+			null,
+			'gpts'
+		).catch((error) => {
+			toast.error(`${error}`);
+			return null;
+		});
+
+		if (res) {
+			models = res.items ?? [];
+			setTags();
+			setFilteredModels();
 		}
 	};
 
 	onMount(async () => {
 		viewOption = localStorage.workspaceViewOption ?? '';
 
-		models = await getWorkspaceModels(localStorage.token, 'gpts');
-		groups = await getGroups(localStorage.token);
-		group_ids = groups.map((group) => group.id);
+		await loadModels();
 
-		setTags();
+		try {
+			groups = await getGroups(localStorage.token);
+			group_ids = groups.map((group) => group.id);
+		} catch (error) {
+			toast.error(`${error}`);
+			groups = [];
+			group_ids = [];
+		}
+
 		loaded = true;
 
 		const onKeyDown = (event) => {
@@ -300,7 +332,7 @@
 							$config?.features?.enable_direct_connections && ($settings?.directConnections ?? null)
 						)
 					);
-					models = await getWorkspaceModels(localStorage.token, 'gpts');
+					await loadModels();
 				};
 
 				reader.readAsText(importFiles[0]);
@@ -425,9 +457,11 @@
 						id="model-item-{model.id}"
 						on:click={() => {
 							if (
-								$user?.role === 'admin' ||
-								model.user_id === $user?.id ||
-								model.access_control.write.group_ids.some((wg) => group_ids.includes(wg))
+									$user?.role === 'admin' ||
+									model.user_id === $user?.id ||
+									(model?.access_control?.write?.group_ids ?? []).some((wg) =>
+										group_ids.includes(wg)
+									)
 							) {
 								goto(`/gpts/models/edit?id=${encodeURIComponent(model.id)}`);
 							}

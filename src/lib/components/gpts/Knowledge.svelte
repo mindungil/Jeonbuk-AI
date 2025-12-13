@@ -96,7 +96,12 @@
 
 	onMount(async () => {
 		viewOption = localStorage?.workspaceViewOption || '';
-		knowledgeBases = await getKnowledgeBaseList(localStorage.token, 'gpts');
+		try {
+			knowledgeBases = await getKnowledgeBaseList(localStorage.token, 'gpts');
+		} catch (error) {
+			toast.error(`${error}`);
+			knowledgeBases = [];
+		}
 		loaded = true;
 	});
 </script>

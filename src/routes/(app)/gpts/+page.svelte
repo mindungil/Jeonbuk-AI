@@ -1,19 +1,29 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { user } from '$lib/stores';
-	import { onMount } from 'svelte';
+import { user } from '$lib/stores';
+import { onMount } from 'svelte';
 
 	onMount(() => {
-		if ($user?.role !== 'admin') {
-			if ($user?.permissions?.workspace?.models) {
-				goto('/gpts/models');
-			} else if ($user?.permissions?.workspace?.knowledge) {
-				goto('/gpts/knowledge');
-			} else {
-				goto('/');
+		const unsubscribe = user.subscribe((sessionUser) => {
+			if (sessionUser === undefined) {
+				return;
 			}
-		} else {
-			goto('/gpts/models');
-		}
+
+			if (sessionUser?.role !== 'admin') {
+				if (sessionUser?.permissions?.workspace?.models) {
+					goto('/gpts/models');
+				} else if (sessionUser?.permissions?.workspace?.knowledge) {
+					goto('/gpts/knowledge');
+				} else {
+					goto('/');
+				}
+			} else {
+				goto('/gpts/models');
+			}
+		});
+
+		return () => {
+			unsubscribe();
+		};
 	});
 </script>

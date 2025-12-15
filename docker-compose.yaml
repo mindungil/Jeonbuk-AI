@@ -15,6 +15,8 @@ services:
       - CORS_ALLOW_ORIGIN=https://ai.jb.go.kr;http://ai.jb.go.kr
       - OCR_SERVER_URL=http://deepseek-ocr:30100
       - NEWS_API_URL=http://news-service:5004/news
+      - HWP_JAR_PATH=/app/backend/python-hwplib/hwplib-1.1.8.jar
+      - HWPX_JAR_PATH=/app/backend/python-hwpxlib/hwpxlib-1.0.5.jar
     volumes:
       - open-webui:/app/backend/data
     expose:

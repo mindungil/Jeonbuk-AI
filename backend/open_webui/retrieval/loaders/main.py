@@ -28,7 +28,7 @@ from open_webui.retrieval.loaders.external_document import ExternalDocumentLoade
 from open_webui.retrieval.loaders.mistral import MistralLoader
 from open_webui.retrieval.loaders.datalab_marker import DatalabMarkerLoader
 from open_webui.retrieval.loaders.mineru import MinerULoader
-
+from open_webui.retrieval.loaders.hwp_loader import HWPLoader
 
 from open_webui.env import SRC_LOG_LEVELS, GLOBAL_LOG_LEVEL, OCR_SERVER_URL
 from open_webui.retrieval.loaders.deepseek_ocr_loader import DeepSeekOCRLoader
@@ -259,6 +259,8 @@ class Loader:
                 "webp",
                 "gif",
                 "tiff",
+                 "hwp",
+                "hwpx",
             ]
         ):
             api_base_url = self.kwargs.get("DATALAB_MARKER_API_BASE_URL", "")
@@ -355,14 +357,14 @@ class Loader:
             )
         else:
             if file_ext == "pdf":
-                #loader = PyPDFLoader(
-                #    file_path, extract_images=self.kwargs.get("PDF_EXTRACT_IMAGES")
-                #)
-                loader = DeepSeekOCRLoader(
-                    file_path,
-                    extract_images=True,
-                    ocr_server_url=OCR_SERVER_URL
+                loader = PyPDFLoader(
+                    file_path, extract_images=self.kwargs.get("PDF_EXTRACT_IMAGES")
                 )
+                #loader = DeepSeekOCRLoader(
+                #    file_path,
+                #    extract_images=True,
+                #    ocr_server_url=OCR_SERVER_URL
+                #)
             elif file_ext == "csv":
                 loader = CSVLoader(file_path, autodetect_encoding=True)
             elif file_ext == "rst":
@@ -395,6 +397,13 @@ class Loader:
                 loader = OutlookMessageLoader(file_path)
             elif file_ext == "odt":
                 loader = UnstructuredODTLoader(file_path)
+            elif file_ext in ["hwp", "hwpx"]:
+                # HWP/HWPX 파일 처리
+                loader = HWPLoader(
+                    file_path=file_path,
+                    hwp_jar_path=self.kwargs.get("HWP_JAR_PATH", "/app/backend/python-hwplib/hwplib-1.1.8.jar"),
+                    hwpx_jar_path=self.kwargs.get("HWPX_JAR_PATH", "/app/backend/python-hwpxlib/hwpxlib-1.0.5.jar")
+                )
             elif self._is_text_file(file_ext, file_content_type):
                 loader = TextLoader(file_path, autodetect_encoding=True)
             else:

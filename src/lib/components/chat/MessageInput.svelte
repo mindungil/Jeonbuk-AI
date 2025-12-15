@@ -816,8 +816,8 @@
             prompt = result.augmented_question;
 
             // 입력창 포커스
-            const chatInput = document.getElementById('chat-input');
-            chatInput?.focus();
+            chatInputElement.setText(prompt);
+	    chatInputElement.focus();
         } catch (error) {
             console.error('Error augmenting question:', error);
             toast.error($i18n.t('Failed to augment question'));
@@ -1543,7 +1543,7 @@
 									{/if}
 						
 										<!-- 질문 증강 버튼 추가 -->
-										<Tooltip content={$i18n.t('Augment Question')} placement="top">
+										<Tooltip content={$i18n.t('버튼을 누르면 질문을 더욱 고도화 할 수 있습니다')} placement="top">
 											<button
 												on:click|preventDefault={handleQuestionAugmentation}
 												type="button"

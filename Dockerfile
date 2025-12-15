@@ -44,6 +44,12 @@ RUN npm run build
 ######## WebUI backend ########
 FROM python:3.11-slim-bookworm AS base
 
+# JVM 설정
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    JAVA_TOOL_OPTIONS="-Djava.awt.headless=true -Dfile.encoding=UTF-8"
+
+
 # Force apt to use IPv4 (IPv6 DNS causes failure in this environment)
 RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4
 
@@ -137,6 +143,7 @@ RUN apt-get update && \
     python3-dev \
     ffmpeg libsm6 libxext6 \
     poppler-utils \
+    openjdk-17-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
 # install python dependencies

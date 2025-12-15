@@ -434,6 +434,8 @@ from open_webui.config import (
     AUTOCOMPLETE_GENERATION_INPUT_MAX_LENGTH,
     AppConfig,
     reset_config,
+    HWP_JAR_PATH,
+    HWPX_JAR_PATH,
 )
 from open_webui.env import (
     LICENSE_KEY,
@@ -1212,6 +1214,9 @@ app.state.config.AUTOCOMPLETE_GENERATION_INPUT_MAX_LENGTH = (
 )
 app.state.config.VOICE_MODE_PROMPT_TEMPLATE = VOICE_MODE_PROMPT_TEMPLATE
 
+# HWP/HWPX 처리 설정
+app.state.config.HWP_JAR_PATH = HWP_JAR_PATH
+app.state.config.HWPX_JAR_PATH = HWPX_JAR_PATH
 
 ########################################
 #

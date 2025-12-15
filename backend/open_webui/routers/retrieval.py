@@ -683,6 +683,10 @@ class ConfigForm(BaseModel):
     # Web search settings
     web: Optional[WebConfig] = None
 
+    # HWP/HWPX 처리 설정
+    HWP_JAR_PATH: Optional[str] = None
+    HWPX_JAR_PATH: Optional[str] = None
+
 
 @router.post("/config/update")
 async def update_rag_config(
@@ -883,6 +887,10 @@ async def update_rag_config(
         else request.app.state.config.MINERU_PARAMS
     )
 
+    # HWP/HWPX 처리 설정
+    request.app.state.config.HWP_JAR_PATH = form_data.HWP_JAR_PATH
+    request.app.state.config.HWPX_JAR_PATH = form_data.HWPX_JAR_PATH
+    
     # Reranking settings
     if request.app.state.config.RAG_RERANKING_ENGINE == "":
         # Unloading the internal reranker and clear VRAM memory
@@ -1141,6 +1149,9 @@ async def update_rag_config(
         "DOCUMENT_INTELLIGENCE_MODEL": request.app.state.config.DOCUMENT_INTELLIGENCE_MODEL,
         "MISTRAL_OCR_API_BASE_URL": request.app.state.config.MISTRAL_OCR_API_BASE_URL,
         "MISTRAL_OCR_API_KEY": request.app.state.config.MISTRAL_OCR_API_KEY,
+        # HWP/HWPX 처리 설정
+        "HWP_JAR_PATH": request.app.state.config.HWP_JAR_PATH,
+        "HWPX_JAR_PATH": request.app.state.config.HWPX_JAR_PATH,
         # MinerU settings
         "MINERU_API_MODE": request.app.state.config.MINERU_API_MODE,
         "MINERU_API_URL": request.app.state.config.MINERU_API_URL,

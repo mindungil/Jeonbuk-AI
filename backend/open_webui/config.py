@@ -2706,7 +2706,7 @@ RAG_ALLOWED_FILE_EXTENSIONS = PersistentConfig(
     "rag.file.allowed_extensions",
     [
         ext.strip()
-        for ext in os.environ.get("RAG_ALLOWED_FILE_EXTENSIONS", "").split(",")
+        for ext in os.environ.get("RAG_ALLOWED_FILE_EXTENSIONS", "pdf,hwp,hwpx,docx,xlsx").split(",")
         if ext.strip()
     ],
 )
@@ -3879,4 +3879,17 @@ LDAP_ATTRIBUTE_FOR_GROUPS = PersistentConfig(
     "LDAP_ATTRIBUTE_FOR_GROUPS",
     "ldap.server.attribute_for_groups",
     os.environ.get("LDAP_ATTRIBUTE_FOR_GROUPS", "memberOf"),
+)
+
+
+HWP_JAR_PATH = PersistentConfig(
+    "HWP_JAR_PATH",
+    "rag.hwp.jar_path",
+    os.environ.get("HWP_JAR_PATH", "/app/backend/python-hwplib/hwplib-1.1.8.jar"),
+)
+
+HWPX_JAR_PATH = PersistentConfig(
+    "HWPX_JAR_PATH",
+    "rag.hwpx.jar_path",
+    os.environ.get("HWPX_JAR_PATH", "/app/backend/python-hwpxlib/hwpxlib-1.0.5.jar"),
 )

@@ -123,8 +123,8 @@ class HWPLoader:
     
     def __init__(self, file_path: str, hwp_jar_path: str = None, hwpx_jar_path: str = None):
         self.file_path = file_path
-        self.hwp_jar_path = hwp_jar_path or os.getenv('HWP_JAR_PATH', '/workspace/open-webui/backend/python-hwplib/hwplib-1.1.8.jar')
-        self.hwpx_jar_path = hwpx_jar_path or os.getenv('HWPX_JAR_PATH', '/workspace/open-webui/backend/python-hwpxlib/hwpxlib-1.0.5.jar')
+        self.hwp_jar_path = hwp_jar_path or os.getenv('HWP_JAR_PATH', '/app/backend/python-hwplib/hwplib-1.1.8.jar')
+        self.hwpx_jar_path = hwpx_jar_path or os.getenv('HWPX_JAR_PATH', '/app/backend/python-hwpxlib/hwpxlib-1.0.5.jar')
         self.processor = None
     
     def load(self) -> List[Document]:
@@ -194,8 +194,8 @@ def process_hwp_hwpx_files(file_path, file_extension):
     """HWP/HWPX 파일 처리 메인 함수 (기존 코드와의 호환성을 위해 유지)"""
     
     processor = HWPProcessor(
-        os.getenv('HWP_JAR_PATH', '/workspace/open-webui/backend/python-hwplib/hwplib-1.1.8.jar'),
-        os.getenv('HWPX_JAR_PATH', '/workspace/open-webui/backend/python-hwpxlib/hwpxlib-1.0.5.jar')
+        os.getenv('HWP_JAR_PATH', '/app/backend/python-hwplib/hwplib-1.1.8.jar'),
+        os.getenv('HWPX_JAR_PATH', '/app/backend/python-hwpxlib/hwpxlib-1.0.5.jar')
     )
     
     try:

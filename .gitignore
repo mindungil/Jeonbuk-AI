@@ -1,7 +1,10 @@
 ssl/
 nginx/
 
-docker-compose.yaml
+/docker-compose.yaml
+
+backend/open_webui/sso/
+build-hostnet.sh
 
 x.py
 yarn.lock

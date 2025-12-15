@@ -78,6 +78,16 @@ else
     ARGS=(--workers "$UVICORN_WORKERS")
 fi
 
+# ==============================
+# SSO Server (Flask) 자동 실행
+# ==============================
+export ENABLE_PERSISTENT_CONFIG="False"
+export ENABLE_LOGIN_FORM="True"
+export ENABLE_PASSWORD_AUTH="True"
+#export WEBUI_AUTH_TRUSTED_EMAIL_HEADER="X-User-Email"
+export PYTHONPATH=/app/backend
+python3 /app/backend/open_webui/sso/sso_server.py &
+
 # Run uvicorn
 WEBUI_SECRET_KEY="$WEBUI_SECRET_KEY" exec "$PYTHON_CMD" -m uvicorn open_webui.main:app \
     --host "$HOST" \

@@ -42,7 +42,93 @@ log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MODELS"])
 
 router = APIRouter()
+# 질문 증강
 
+@router.post("/augment-question")
+async def augment_question(
+    request: Request, form_data: dict, user=Depends(get_verified_user)
+):
+    """
+    질문을 증강하는 API 엔드포인트
+    """
+    # 모델 가져오기
+    if getattr(request.state, "direct", False) and hasattr(request.state, "model"):
+        models = {
+            request.state.model["id"]: request.state.model,
+        }
+    else:
+        models = request.app.state.MODELS
+
+    model_id = form_data.get("model")
+    if not model_id or model_id not in models:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Model not found",
+        )
+
+    #  질문 증강을 위한 프롬프트
+    template = """
+다음 지시에 따라 주어진 질문을 더 명확하고 구체적인 형태로 바꾸는 작업을 수행하세요.
+
+1. 사용자의 질문이 짧거나 불분명할 경우, 질문의 **의도, 대상, 조건, 방법, 출력 형태** 등을 추론하여  
+   **하나의 완전한 질문 문장**으로 자연스럽게 바꾸세요.
+
+2. 질문을 수정할 때는 질문자의 **원래 표현 방식과 언어**를 유지하고, **존댓말 형태**로 작성하세요.
+
+3. **설명, 안내, 예시 요청, 포맷 프리픽스(예: "보완된 질문:", "출력:", "다음은 예시입니다") 등은 절대 포함하지 마세요.**  
+   출력은 오직 **하나의 자연스러운 질문 문장만**으로 구성되어야 합니다.
+
+4. **가능한 한 세부 사항을 추론**하여 포함하되, 원래 질문의 맥락에서 과도하게 벗어나지 않도록 주의하세요.  
+   (예: ‘파이썬으로 피보나치 함수 구현’ → ‘파이썬으로 n번째 피보나치 수를 계산하는 함수를 반복문과 재귀 방식으로 각각 작성해 주세요.’) 
+
+5. 질문은 **한 문장 또는 두 문장 이내의 존댓말 문장**으로, **최대한 간결하고도 명확하게** 작성하세요.  
+   중복 설명이나 “예를 들어” 등의 표현은 제거합니다.
+   지나치게 격식 있는 표현(예: "~주시겠습니까?", "~부탁드립니다")은 피하고, "할 수 있나요?", "알 수 있나요?", “~에 대하여 알려주세요."처럼 부드럽고 자연스러운 구어체 존댓말로 한 문장만 자연스럽게 표현하세요.
+
+6. 절대 본 질문의 의도에 벗어나도록 수정하지 마세요.
+---
+
+입력 질문: {question}  
+출력 질문:
+    """
+    content = template.format(question=form_data["question"])
+
+    payload = {
+        "model": model_id,
+        "messages": [{"role": "user", "content": content}],
+        "stream": False,
+        "metadata": {
+            **(request.state.metadata if hasattr(request.state, "metadata") else {}),
+            "chat_id": form_data.get("chat_id", None),
+            "task": "question_augmentation",
+            "task_body": form_data,
+        },
+    }
+
+    try:
+        payload = await process_pipeline_inlet_filter(request, payload, user, models)
+    except Exception as e:
+        raise e
+
+    try:
+        response = await generate_chat_completion(request, form_data=payload, user=user)
+
+        #  단순 텍스트 응답 처리 (JSON 아님)
+        if isinstance(response, dict) and "choices" in response:
+            content = response["choices"][0]["message"]["content"].strip()
+            return {
+                "augmented_question": content
+            }
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to generate augmented question"
+            )
+    except Exception as e:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(e)},
+        )
 
 ##################################
 #

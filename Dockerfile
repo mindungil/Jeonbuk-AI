@@ -44,6 +44,12 @@ RUN npm run build
 ######## WebUI backend ########
 FROM python:3.11-slim-bookworm AS base
 
+# Force apt to use IPv4 (IPv6 DNS causes failure in this environment)
+RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4
+
+# 빌드 단계에서 DNS를 호스트 DNS로 강제 (BuildKit DNS 이슈 우회)
+#RUN printf "nameserver 168.126.63.1\nnameserver 168.126.63.2\noptions ndots:0\n" > /etc/resolv.conf
+
 # Use args
 ARG USE_CUDA
 ARG USE_OLLAMA
@@ -116,9 +122,17 @@ RUN echo -n 00000000-0000-0000-0000-000000000000 > $HOME/.cache/chroma/telemetry
 # Make sure the user has access to the app and root directory
 RUN chown -R $UID:$GID /app $HOME
 
+# 25.12.14. 15:21 ---- Build workaround: pin Debian mirrors in /etc/hosts (BuildKit DNS issue) ----
+#RUN set -eux; \
+#    echo "146.75.50.132 deb.debian.org debian.map.fastlydns.net" >> /etc/hosts; \
+#    echo "151.101.194.132 security.debian.org" >> /etc/hosts; \
+#    echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4
+
+
 # Install common system dependencies
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
+    nano \
     git build-essential pandoc gcc netcat-openbsd curl jq \
     python3-dev \
     ffmpeg libsm6 libxext6 \

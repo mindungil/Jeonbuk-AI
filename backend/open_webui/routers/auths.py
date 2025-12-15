@@ -506,65 +506,58 @@ async def ldap_auth(request: Request, response: Response, form_data: LdapForm):
 
 @router.post("/signin", response_model=SessionUserResponse)
 async def signin(request: Request, response: Response, form_data: SigninForm):
+    user = None
+
     if not ENABLE_PASSWORD_AUTH:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=ERROR_MESSAGES.ACTION_PROHIBITED,
         )
 
-    if WEBUI_AUTH_TRUSTED_EMAIL_HEADER:
-        if WEBUI_AUTH_TRUSTED_EMAIL_HEADER not in request.headers:
-            raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_TRUSTED_HEADER)
+    # =========================
+    # 1️⃣ SSO 로그인 (헤더가 실제로 있을 때만)
+    # =========================
+    if (
+        WEBUI_AUTH_TRUSTED_EMAIL_HEADER
+        and WEBUI_AUTH_TRUSTED_EMAIL_HEADER in request.headers
+    ):
+        email = request.headers.get(WEBUI_AUTH_TRUSTED_EMAIL_HEADER, "").strip().lower()
 
-        email = request.headers[WEBUI_AUTH_TRUSTED_EMAIL_HEADER].lower()
-        name = email
+        if email:
+            name = email
 
-        if WEBUI_AUTH_TRUSTED_NAME_HEADER:
-            name = request.headers.get(WEBUI_AUTH_TRUSTED_NAME_HEADER, email)
-            try:
-                name = urllib.parse.unquote(name, encoding="utf-8")
-            except Exception as e:
-                pass
+            if WEBUI_AUTH_TRUSTED_NAME_HEADER:
+                name = request.headers.get(WEBUI_AUTH_TRUSTED_NAME_HEADER, email)
+                try:
+                    name = urllib.parse.unquote(name, encoding="utf-8")
+                except Exception:
+                    pass
 
-        if not Users.get_user_by_email(email.lower()):
-            await signup(
-                request,
-                response,
-                SignupForm(email=email, password=str(uuid.uuid4()), name=name),
-            )
+            if not Users.get_user_by_email(email):
+                await signup(
+                    request,
+                    response,
+                    SignupForm(
+                        email=email,
+                        password=str(uuid.uuid4()),
+                        name=name,
+                    ),
+                )
 
-        user = Auths.authenticate_user_by_email(email)
-        if WEBUI_AUTH_TRUSTED_GROUPS_HEADER and user and user.role != "admin":
-            group_names = request.headers.get(
-                WEBUI_AUTH_TRUSTED_GROUPS_HEADER, ""
-            ).split(",")
-            group_names = [name.strip() for name in group_names if name.strip()]
+            user = Auths.authenticate_user_by_email(email)
 
-            if group_names:
-                Groups.sync_groups_by_group_names(user.id, group_names)
+            if WEBUI_AUTH_TRUSTED_GROUPS_HEADER and user and user.role != "admin":
+                group_names = request.headers.get(
+                    WEBUI_AUTH_TRUSTED_GROUPS_HEADER, ""
+                ).split(",")
+                group_names = [g.strip() for g in group_names if g.strip()]
+                if group_names:
+                    Groups.sync_groups_by_group_names(user.id, group_names)
 
-    elif WEBUI_AUTH == False:
-        admin_email = "admin@localhost"
-        admin_password = "admin"
-
-        if Users.get_user_by_email(admin_email.lower()):
-            user = Auths.authenticate_user(
-                admin_email.lower(), lambda pw: verify_password(admin_password, pw)
-            )
-        else:
-            if Users.has_users():
-                raise HTTPException(400, detail=ERROR_MESSAGES.EXISTING_USERS)
-
-            await signup(
-                request,
-                response,
-                SignupForm(email=admin_email, password=admin_password, name="User"),
-            )
-
-            user = Auths.authenticate_user(
-                admin_email.lower(), lambda pw: verify_password(admin_password, pw)
-            )
-    else:
+    # =========================
+    # 2️⃣ 기존 OpenWebUI ID / PASSWORD 로그인 (절대 수정 금지 영역)
+    # =========================
+    if user is None:
         if signin_rate_limiter.is_limited(form_data.email.lower()):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -573,62 +566,60 @@ async def signin(request: Request, response: Response, form_data: SigninForm):
 
         password_bytes = form_data.password.encode("utf-8")
         if len(password_bytes) > 72:
-            # TODO: Implement other hashing algorithms that support longer passwords
-            log.info("Password too long, truncating to 72 bytes for bcrypt")
             password_bytes = password_bytes[:72]
-
-            # decode safely — ignore incomplete UTF-8 sequences
             form_data.password = password_bytes.decode("utf-8", errors="ignore")
 
         user = Auths.authenticate_user(
-            form_data.email.lower(), lambda pw: verify_password(form_data.password, pw)
+            form_data.email.lower(),
+            lambda pw: verify_password(form_data.password, pw),
         )
 
-    if user:
+    # =========================
+    # 3️⃣ 이후 로직은 "절대 원본 유지"
+    # =========================
+    if not user:
+        raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_CRED)
 
-        expires_delta = parse_duration(request.app.state.config.JWT_EXPIRES_IN)
-        expires_at = None
-        if expires_delta:
-            expires_at = int(time.time()) + int(expires_delta.total_seconds())
+    expires_delta = parse_duration(request.app.state.config.JWT_EXPIRES_IN)
+    expires_at = (
+        int(time.time()) + int(expires_delta.total_seconds())
+        if expires_delta
+        else None
+    )
 
-        token = create_token(
-            data={"id": user.id},
-            expires_delta=expires_delta,
-        )
+    token = create_token(
+        data={"id": user.id},
+        expires_delta=expires_delta,
+    )
 
-        datetime_expires_at = (
+    response.set_cookie(
+        key="token",
+        value=token,
+        expires=(
             datetime.datetime.fromtimestamp(expires_at, datetime.timezone.utc)
             if expires_at
             else None
-        )
+        ),
+        httponly=True,
+        samesite=WEBUI_AUTH_COOKIE_SAME_SITE,
+        secure=WEBUI_AUTH_COOKIE_SECURE,
+    )
 
-        # Set the cookie token
-        response.set_cookie(
-            key="token",
-            value=token,
-            expires=datetime_expires_at,
-            httponly=True,  # Ensures the cookie is not accessible via JavaScript
-            samesite=WEBUI_AUTH_COOKIE_SAME_SITE,
-            secure=WEBUI_AUTH_COOKIE_SECURE,
-        )
+    user_permissions = get_permissions(
+        user.id, request.app.state.config.USER_PERMISSIONS
+    )
 
-        user_permissions = get_permissions(
-            user.id, request.app.state.config.USER_PERMISSIONS
-        )
-
-        return {
-            "token": token,
-            "token_type": "Bearer",
-            "expires_at": expires_at,
-            "id": user.id,
-            "email": user.email,
-            "name": user.name,
-            "role": user.role,
-            "profile_image_url": user.profile_image_url,
-            "permissions": user_permissions,
-        }
-    else:
-        raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_CRED)
+    return {
+        "token": token,
+        "token_type": "Bearer",
+        "expires_at": expires_at,
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "role": user.role,
+        "profile_image_url": user.profile_image_url,
+        "permissions": user_permissions,
+    }
 
 
 ############################
